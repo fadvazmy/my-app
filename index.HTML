@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TourMate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&family=Noto+Sans+Arabic:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --surface3: #22223a;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #f0ede8;
+  --text2: rgba(240,237,232,0.55);
+  --text3: rgba(240,237,232,0.3);
+  --green: #00e5a0;
+  --green-dim: rgba(0,229,160,0.12);
+  --green-glow: rgba(0,229,160,0.25);
+  --amber: #f5a623;
+  --amber-dim: rgba(245,166,35,0.12);
+  --red: #ff4d4d;
+  --red-dim: rgba(255,77,77,0.12);
+  --blue: #4d9fff;
+  --blue-dim: rgba(77,159,255,0.12);
+  --purple: #a78bfa;
+  --radius: 18px;
+  --radius-sm: 10px;
+  --radius-pill: 100px;
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-ar: 'Noto Sans Arabic', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-x: hidden;
+}
+
+/* RTL/LTR font switching */
+[data-lang="ar"] { font-family: var(--font-ar); direction: rtl; }
+[data-lang="en"] { font-family: var(--font-body); direction: ltr; }
+[data-lang="es"] { font-family: var(--font-body); direction: ltr; }
+
+/* Ambient background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 40% at 20% 20%, rgba(0,229,160,0.06) 0%, transparent 60%),
+              radial-gradient(ellipse 50% 60% at 80% 80%, rgba(77,159,255,0.05) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+}
+
+/* ─── PHONE SHELL ─── */
+.phone {
+  background: var(--surface);
+  border-radius: 44px;
+  border: 1px solid var(--border2);
+  overflow: hidden;
+  box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04), inset 0 1px 0 rgba(255,255,255,0.07);
+  position: relative;
+  min-height: 780px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Notch */
+.notch {
+  position: absolute;
+  top: 0; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 30px;
+  background: var(--bg);
+  border-radius: 0 0 18px 18px;
+  z-index: 100;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px;
+  gap: 8px;
+}
+.notch-cam { width: 10px; height: 10px; background: #1a1a2e; border-radius: 50%; border: 1px solid #333; }
+.notch-speaker { width: 40px; height: 4px; background: #1a1a2e; border-radius: 4px; }
+
+/* Status bar */
+.status {
+  background: transparent;
+  padding: 38px 24px 10px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.status span { font-size: 11px; font-weight: 600; color: var(--text2); letter-spacing: .3px; }
+
+/* ─── SCREENS ─── */
+.screen { display: none; flex-direction: column; flex: 1; overflow-y: auto; overflow-x: hidden; }
+.screen.active { display: flex; animation: fadeUp .3s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ─── BOTTOM NAV ─── */
+.bnav {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 10px 0 20px;
+  position: sticky; bottom: 0;
+}
+.bnav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  cursor: pointer; transition: all .2s; padding: 6px 0;
+  position: relative;
+}
+.bnav-icon {
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .25s;
+}
+.bnav-icon svg { width: 20px; height: 20px; stroke: var(--text3); fill: none; stroke-width: 1.8; transition: all .25s; }
+.bnav-label { font-size: 9px; color: var(--text3); font-weight: 500; transition: all .25s; }
+.bnav-item.active .bnav-icon svg { stroke: var(--green); }
+.bnav-item.active .bnav-label { color: var(--green); }
+.bnav-item.active .bnav-icon::after {
+  content: '';
+  position: absolute;
+  bottom: -4px; left: 50%; transform: translateX(-50%);
+  width: 16px; height: 3px;
+  background: var(--green);
+  border-radius: 3px;
+}
+.bnav-dot {
+  position: absolute; top: 4px; right: 4px;
+  width: 7px; height: 7px;
+  background: var(--red); border-radius: 50%;
+  border: 1.5px solid var(--surface);
+}
+
+/* ─── COMMON COMPONENTS ─── */
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 12px; border-radius: var(--radius-pill);
+  font-size: 11px; font-weight: 600; letter-spacing: .3px;
+}
+.pill-green { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,229,160,0.2); }
+.pill-amber { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,166,35,0.2); }
+.pill-red { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,77,77,0.2); }
+.pill-blue { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(77,159,255,0.2); }
+.pill-purple { background: rgba(167,139,250,0.12); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+
+.card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  transition: border-color .2s;
+}
+.card:hover { border-color: var(--border2); }
+
+.section-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 1.2px;
+  color: var(--text3); text-transform: uppercase;
+  padding: 0 20px; margin: 18px 0 10px;
+}
+
+.btn-primary {
+  background: var(--green);
+  color: #0a0a0f;
+  border: none; border-radius: var(--radius-pill);
+  padding: 14px 28px; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: all .2s; width: 100%;
+  letter-spacing: .3px;
+}
+.btn-primary:hover { background: #00ffb3; transform: translateY(-1px); box-shadow: 0 8px 24px var(--green-glow); }
+.btn-ghost {
+  background: transparent;
+  color: var(--text2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-pill);
+  padding: 12px 24px; font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all .2s; width: 100%;
+}
+.btn-ghost:hover { border-color: var(--text3); color: var(--text); }
+
+/* Pulse animation */
+@keyframes blink { 0%,100%{ opacity:1; } 50%{ opacity:.3; } }
+
+/* ─── ONBOARDING / SPLASH ─── */
+#screen-splash {
+  background: var(--bg);
+  align-items: center; justify-content: center;
+  text-align: center; padding: 40px 28px;
+  gap: 0;
+}
+.splash-logo {
+  width: 72px; height: 72px;
+  background: var(--green-dim);
+  border: 1.5px solid rgba(0,229,160,0.3);
+  border-radius: 22px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px;
+  position: relative;
+}
+.splash-logo svg { width: 36px; height: 36px; stroke: var(--green); fill: none; stroke-width: 1.8; }
+.splash-logo::after {
+  content: '';
+  position: absolute; inset: -6px;
+  border-radius: 28px;
+  border: 1px solid rgba(0,229,160,0.15);
+  animation: spin 8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.splash-title { font-family: var(--font-display); font-size: 36px; font-weight: 800; color: var(--text); line-height: 1; margin-bottom: 10px; }
+.splash-sub { font-size: 15px; color: var(--text2); line-height: 1.6; margin-bottom: 36px; }
+.lang-pick { display: flex; gap: 8px; margin-bottom: 32px; justify-content: center; }
+.lang-btn {
+  background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill); padding: 8px 18px;
+  font-size: 13px; font-weight: 600; color: var(--text2);
+  cursor: pointer; transition: all .2s;
+}
+.lang-btn.active { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+.splash-cta-wrap { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+
+/* ─── HOME SCREEN ─── */
+#screen-home { padding-bottom: 0; }
+.home-header {
+  padding: 16px 20px 20px;
+  background: linear-gradient(180deg, rgba(0,229,160,0.04) 0%, transparent 100%);
+  border-bottom: 1px solid var(--border);
+}
+.home-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.header-logo { font-family: var(--font-display); font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+.header-logo span { color: var(--green); }
+.sos-button {
+  background: var(--red);
+  color: #fff; border: none;
+  border-radius: var(--radius-pill);
+  padding: 7px 16px; font-size: 12px; font-weight: 800;
+  cursor: pointer; letter-spacing: 1px;
+  box-shadow: 0 0 16px rgba(255,77,77,0.35);
+  animation: sos-pulse 3s ease infinite;
+  transition: all .2s;
+}
+.sos-button:hover { transform: scale(1.05); }
+@keyframes sos-pulse { 0%,100%{box-shadow:0 0 16px rgba(255,77,77,0.35)} 50%{box-shadow:0 0 28px rgba(255,77,77,0.6)} }
+
+.location-bar {
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-pill);
+  padding: 10px 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.loc-pulse { width: 8px; height: 8px; background: var(--green); border-radius: 50%; flex-shrink: 0; animation: blink 2s ease infinite; }
+.loc-text { font-size: 13px; color: var(--text); font-weight: 500; flex: 1; }
+.loc-safe { margin-inline-start: auto; }
+
+/* Quick actions grid */
+.qa-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; padding: 16px 20px 0; }
+.qa-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 12px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  cursor: pointer; transition: all .2s;
+}
+.qa-item:hover { border-color: var(--border2); transform: translateY(-2px); }
+.qa-icon {
+  width: 42px; height: 42px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+.qa-icon svg { width: 20px; height: 20px; stroke-width: 1.8; fill: none; }
+.qa-label { font-size: 10px; color: var(--text2); font-weight: 500; text-align: center; line-height: 1.3; }
+
+/* Alert card */
+.alert-strip {
+  margin: 0 20px;
+  background: var(--amber-dim);
+  border: 1px solid rgba(245,166,35,0.2);
+  border-radius: 14px; padding: 12px 14px;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.alert-strip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.alert-strip-body {}
+.alert-strip-title { font-size: 12px; font-weight: 700; color: var(--amber); margin-bottom: 3px; }
+.alert-strip-text { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+/* Price refs */
+.price-list { padding: 0 20px; display: flex; flex-direction: column; gap: 8px; }
+.price-item {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 11px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.price-item-icon { font-size: 16px; }
+.price-item-name { font-size: 13px; color: var(--text); font-weight: 500; flex: 1; }
+.price-item-tag { font-size: 12px; color: var(--green); font-weight: 600; background: var(--green-dim); padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+
+/* Nearby places horizontal scroll */
+.nearby-scroll { display: flex; gap: 10px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; }
+.nearby-scroll::-webkit-scrollbar { display: none; }
+.nearby-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 16px; padding: 12px; min-width: 120px; cursor: pointer;
+  transition: all .2s; flex-shrink: 0;
+}
+.nearby-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.nearby-thumb {
+  width: 100%; height: 64px; background: var(--surface3);
+  border-radius: 10px; margin-bottom: 8px;
+  display: flex; align-items: center; justify-content: center; font-size: 26px;
+}
+.nearby-name { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.nearby-meta { display: flex; align-items: center; gap: 4px; }
+.nearby-stars { font-size: 10px; color: var(--amber); }
+.verified-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: var(--green); font-weight: 600; }
+
+/* ─── MAP SCREEN ─── */
+#screen-map { padding: 0; }
+.map-top {
+  background: var(--surface);
+  padding: 12px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.map-title { font-family: var(--font-display); font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+.map-search {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-pill);
+  padding: 10px 16px;
+  display: flex; align-items: center; gap: 8px; cursor: text;
+}
+.map-search svg { width: 16px; height: 16px; stroke: var(--text3); fill: none; stroke-width: 2; flex-shrink: 0; }
+.map-search span { font-size: 13px; color: var(--text3); }
+.map-viewport {
+  flex: 1; position: relative;
+  background: #0d1a14; min-height: 400px;
+  overflow: hidden;
+}
+/* Grid lines */
+.map-viewport::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(0,229,160,0.04) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0,229,160,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.road { position: absolute; background: rgba(255,255,255,0.06); }
+.road.h { height: 18px; left: 0; right: 0; }
+.road.v { width: 14px; top: 0; bottom: 0; }
+.zone-safe {
+  position: absolute;
+  background: rgba(0,229,160,0.08);
+  border: 1.5px dashed rgba(0,229,160,0.4);
+  border-radius: 50%;
+}
+.zone-warn {
+  position: absolute;
+  background: rgba(245,166,35,0.08);
+  border: 1.5px dashed rgba(245,166,35,0.4);
+  border-radius: 50%;
+}
+.mpin {
+  position: absolute;
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid rgba(255,255,255,0.15);
+  font-size: 14px; cursor: pointer;
+  transition: transform .2s;
+  transform: translate(-50%, -50%);
+}
+.mpin:hover { transform: translate(-50%,-50%) scale(1.2); z-index: 10; }
+.mpin.green { background: rgba(0,229,160,0.25); border-color: var(--green); }
+.mpin.amber { background: rgba(245,166,35,0.25); border-color: var(--amber); }
+.mpin.blue { background: rgba(77,159,255,0.3); border-color: var(--blue); box-shadow: 0 0 0 8px rgba(77,159,255,0.1); animation: blink 2s infinite; }
+.map-legend {
+  position: absolute; bottom: 16px; left: 16px;
+  background: rgba(10,10,15,0.9);
+  border: 1px solid var(--border2);
+  border-radius: 12px; padding: 10px 14px;
+  backdrop-filter: blur(10px);
+}
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); margin-bottom: 5px; }
+.legend-item:last-child { margin: 0; }
+.ldot { width: 8px; height: 8px; border-radius: 50%; }
+.map-bottom { padding: 14px 20px; border-top: 1px solid var(--border); }
+.map-filter-row { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
+.map-filter-row::-webkit-scrollbar { display: none; }
+.mf-chip {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-pill); padding: 7px 14px;
+  font-size: 12px; font-weight: 500; color: var(--text2);
+  white-space: nowrap; cursor: pointer; transition: all .2s; flex-shrink: 0;
+}
+.mf-chip.active { background: var(--green-dim); border-color: rgba(0,229,160,0.3); color: var(--green); }
+
+/* ─── SCANNER SCREEN ─── */
+#screen-scan { background: var(--bg); }
+.scan-top {
+  padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.scan-title { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+.scan-area {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 24px 20px; gap: 18px;
+}
+.scanner-frame {
+  width: 230px; height: 230px;
+  position: relative; display: flex; align-items: center; justify-content: center;
+}
+.sf-corner {
+  position: absolute; width: 22px; height: 22px;
+  border-color: var(--green); border-style: solid;
+}
+.sf-corner.tl { top: 0; left: 0; border-width: 3px 0 0 3px; border-radius: 4px 0 0 4px; }
+.sf-corner.tr { top: 0; right: 0; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+.sf-corner.bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+.sf-corner.br { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+.sf-inner { width: 180px; height: 180px; background: rgba(0,229,160,0.04); border-radius: 12px; }
+.sf-line {
+  position: absolute; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--green), transparent);
+  animation: scanline 2.5s ease-in-out infinite;
+}
+@keyframes scanline { 0%{top:0;opacity:0} 10%{opacity:1} 90%{opacity:1} 100%{top:100%;opacity:0} }
+.scan-hint { font-size: 13px; color: var(--text3); text-align: center; line-height: 1.7; }
+.scan-result {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 16px; width: 100%;
+}
+.sr-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.sr-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; }
+.sr-title { font-size: 13px; font-weight: 700; color: var(--text); flex: 1; }
+.sr-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.sr-row:last-child { border: none; }
+.sr-item { color: var(--text2); }
+.sr-ok { color: var(--green); font-weight: 600; }
+.sr-bad { color: var(--red); font-weight: 600; }
+.sr-summary {
+  margin-top: 12px; padding: 10px 14px;
+  background: var(--red-dim); border: 1px solid rgba(255,77,77,0.2);
+  border-radius: 10px; font-size: 12px; color: var(--red); font-weight: 600;
+}
+
+/* ─── SOS SCREEN ─── */
+#screen-sos { background: var(--bg); align-items: center; padding: 0 20px; }
+.sos-header { width: 100%; padding: 14px 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; text-align: center; }
+.sos-header-title { font-family: var(--font-display); font-size: 17px; font-weight: 700; color: var(--red); }
+.sos-ring-wrap { position: relative; margin: 10px 0 20px; }
+.sos-ring {
+  width: 160px; height: 160px; border-radius: 50%;
+  border: 2px solid rgba(255,77,77,0.3);
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.sos-ring::before {
+  content: ''; position: absolute; inset: -12px; border-radius: 50%;
+  border: 1.5px solid rgba(255,77,77,0.15);
+  animation: ring-expand 2s ease infinite;
+}
+.sos-ring::after {
+  content: ''; position: absolute; inset: -24px; border-radius: 50%;
+  border: 1px solid rgba(255,77,77,0.07);
+  animation: ring-expand 2s .5s ease infinite;
+}
+@keyframes ring-expand { 0%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(1.15)} }
+.sos-btn-inner {
+  width: 130px; height: 130px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff6b6b, var(--red));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; box-shadow: 0 8px 32px rgba(255,77,77,0.4);
+  transition: all .15s;
+  border: none;
+}
+.sos-btn-inner:active { transform: scale(0.96); }
+.sos-btn-inner svg { width: 32px; height: 32px; stroke: #fff; fill: none; stroke-width: 2; margin-bottom: 4px; }
+.sos-btn-text { color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+.sos-location { font-size: 12px; color: var(--text3); text-align: center; line-height: 1.7; margin-bottom: 20px; }
+.sos-contacts { width: 100%; display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; }
+.sos-contact {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 12px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.sos-contact-icon {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--surface3); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+}
+.sos-contact-info { flex: 1; }
+.sos-contact-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.sos-contact-sub { font-size: 11px; color: var(--text3); }
+.sos-call-btn { background: var(--green); border: none; border-radius: var(--radius-pill); padding: 7px 16px; font-size: 12px; font-weight: 700; color: #0a0a0f; cursor: pointer; transition: all .2s; }
+.sos-call-btn:hover { background: #00ffb3; }
+
+/* ─── PROFILE SCREEN ─── */
+#screen-profile { padding: 0 0 20px; }
+.profile-header {
+  padding: 20px 20px 24px;
+  background: linear-gradient(180deg, rgba(77,159,255,0.06) 0%, transparent 100%);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+.avatar-wrap { position: relative; display: inline-block; margin-bottom: 14px; }
+.avatar {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: linear-gradient(135deg, rgba(0,229,160,0.2), rgba(77,159,255,0.2));
+  border: 2px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; margin: 0 auto;
+}
+.avatar-edit {
+  position: absolute; bottom: 0; right: 0;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--surface3); border: 2px solid var(--surface);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 12px;
+}
+.profile-name { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.profile-meta { font-size: 13px; color: var(--text3); margin-bottom: 12px; }
+.profile-stats { display: flex; gap: 20px; justify-content: center; }
+.pstat { text-align: center; }
+.pstat-val { font-size: 18px; font-weight: 700; color: var(--text); }
+.pstat-label { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+/* Plan toggle */
+.plan-card {
+  margin: 0 20px;
+  border-radius: var(--radius); overflow: hidden;
+  border: 1.5px solid var(--border2);
+}
+.plan-free {
+  background: var(--surface2);
+  padding: 16px; border-bottom: 1px solid var(--border);
+}
+.plan-pro {
+  background: linear-gradient(135deg, rgba(0,229,160,0.08), rgba(77,159,255,0.05));
+  padding: 16px;
+}
+.plan-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.plan-name { font-size: 13px; font-weight: 700; color: var(--text); }
+.plan-price { font-size: 18px; font-weight: 800; color: var(--text); }
+.plan-price span { font-size: 12px; color: var(--text3); font-weight: 400; }
+.plan-features { display: flex; flex-direction: column; gap: 6px; }
+.pf-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); }
+.pf-check { width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; }
+.pf-check.ok { background: var(--green-dim); color: var(--green); }
+.pf-check.no { background: var(--surface3); color: var(--text3); }
+
+.settings-list { padding: 0 20px; display: flex; flex-direction: column; gap: 2px; }
+.setting-item {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 13px 16px; margin-bottom: 4px;
+  display: flex; align-items: center; gap: 12px; cursor: pointer;
+  transition: border-color .2s;
+}
+.setting-item:hover { border-color: var(--border2); }
+.setting-icon { width: 32px; height: 32px; border-radius: 10px; background: var(--surface3); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.setting-label { font-size: 13px; font-weight: 500; color: var(--text); flex: 1; }
+.setting-arrow { color: var(--text3); font-size: 16px; }
+
+/* Lang selector row */
+.lang-row { display: flex; gap: 8px; padding: 0 20px; }
+.lang-chip {
+  background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill); padding: 8px 16px;
+  font-size: 12px; font-weight: 600; color: var(--text2);
+  cursor: pointer; transition: all .2s; flex: 1; text-align: center;
+}
+.lang-chip.active { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+
+/* Upgrade banner */
+.upgrade-banner {
+  margin: 0 20px;
+  background: linear-gradient(135deg, rgba(0,229,160,0.12), rgba(77,159,255,0.08));
+  border: 1px solid rgba(0,229,160,0.25);
+  border-radius: var(--radius); padding: 16px;
+  display: flex; align-items: center; gap: 12px; cursor: pointer;
+}
+.ub-icon { font-size: 28px; flex-shrink: 0; }
+.ub-text { flex: 1; }
+.ub-title { font-size: 14px; font-weight: 700; color: var(--green); margin-bottom: 2px; }
+.ub-sub { font-size: 12px; color: var(--text3); line-height: 1.4; }
+.ub-arrow { color: var(--green); font-size: 20px; }
+
+/* ─── TOP NAV (screens with back) ─── */
+.screen-nav { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.back-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; color: var(--text2); transition: all .2s; }
+.back-btn:hover { border-color: var(--border2); color: var(--text); }
+.screen-nav-title { font-family: var(--font-display); font-size: 16px; font-weight: 700; }
+
+/* ─── SCROLLBAR ─── */
+.screen::-webkit-scrollbar { width: 0; }
+
+/* ─── TRANSLATIONS ─── */
+[data-key] { transition: opacity .15s; }
+</style>
+</head>
+<body data-lang="ar">
+
+<div class="app-wrap">
+<div class="phone">
+
+  <!-- NOTCH -->
+  <div class="notch">
+    <div class="notch-speaker"></div>
+    <div class="notch-cam"></div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="status">
+    <span>9:41</span>
+    <span id="signal-text">●●●●○ &nbsp; WiFi</span>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SPLASH / ONBOARDING SCREEN
+  ══════════════════════════════════════════ -->
+  <div class="screen active" id="screen-splash">
+    <div class="splash-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+    </div>
+    <div class="splash-title">TourMate</div>
+    <div class="splash-sub" data-key="splash_sub">دليلك الذكي لسفر أكثر أماناً وثقة</div>
+
+    <div class="lang-pick">
+      <button class="lang-btn active" onclick="setLang('ar')">🇪🇬 عربي</button>
+      <button class="lang-btn" onclick="setLang('en')">🇺🇸 EN</button>
+      <button class="lang-btn" onclick="setLang('es')">🇪🇸 ES</button>
+    </div>
+
+    <div class="splash-cta-wrap">
+      <button class="btn-primary" onclick="goScreen('home')"><span data-key="get_started">ابدأ مجاناً</span></button>
+      <button class="btn-ghost" onclick="goScreen('profile')"><span data-key="have_account">لديك حساب بالفعل؟ سجّل دخولك</span></button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       HOME SCREEN
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="screen-home">
+    <div class="home-header">
+      <div class="home-header-top">
+        <div class="header-logo">Tour<span>Mate</span></div>
+        <button class="sos-button" onclick="goScreen('sos')">SOS</button>
+      </div>
+      <div class="location-bar">
+        <div class="loc-pulse"></div>
+        <span class="loc-text" data-key="location">منطقة الحسين، القاهرة</span>
+        <span class="loc-safe"><span class="pill pill-green" data-key="safe_label">آمن ✓</span></span>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="qa-grid">
+      <div class="qa-item" onclick="goScreen('map')">
+        <div class="qa-icon" style="background:rgba(0,229,160,0.1)">
+          <svg style="stroke:var(--green)" viewBox="0 0 24 24"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        </div>
+        <span class="qa-label" data-key="qa_map">خريطة الأمان</span>
+      </div>
+      <div class="qa-item" onclick="goScreen('scan')">
+        <div class="qa-icon" style="background:rgba(77,159,255,0.1)">
+          <svg style="stroke:var(--blue)" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h.01M17 17h.01M7 12h10M12 7v10"/></svg>
+        </div>
+        <span class="qa-label" data-key="qa_scan">مسح الفاتورة</span>
+      </div>
+      <div class="qa-item">
+        <div class="qa-icon" style="background:rgba(245,166,35,0.1)">
+          <svg style="stroke:var(--amber)" viewBox="0 0 24 24"><path d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+        </div>
+        <span class="qa-label" data-key="qa_translate">المترجم</span>
+      </div>
+      <div class="qa-item" onclick="goScreen('sos')">
+        <div class="qa-icon" style="background:rgba(255,77,77,0.1)">
+          <svg style="stroke:var(--red)" viewBox="0 0 24 24"><path d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        </div>
+        <span class="qa-label" data-key="qa_help">طلب مساعدة</span>
+      </div>
+    </div>
+
+    <!-- Alert -->
+    <div class="section-label" data-key="sec_alerts">تنبيهات المنطقة</div>
+    <div class="alert-strip">
+      <div class="alert-strip-icon">⚠️</div>
+      <div class="alert-strip-body">
+        <div class="alert-strip-title" data-key="alert_title">تنبيه أسعار — منطقة الحسين</div>
+        <div class="alert-strip-text" data-key="alert_body">سعر ركوب الحنطور الرسمي <strong>100–150 جنيه</strong> فقط. لا تدفع أكثر من ذلك.</div>
+      </div>
+    </div>
+
+    <!-- Price refs -->
+    <div class="section-label" data-key="sec_prices">أسعار مرجعية اليوم</div>
+    <div class="price-list">
+      <div class="price-item">
+        <span class="price-item-icon">🚕</span>
+        <span class="price-item-name" data-key="price_taxi">تاكسي: المطار ← وسط البلد</span>
+        <span class="price-item-tag">200–250 ج</span>
+      </div>
+      <div class="price-item">
+        <span class="price-item-icon">🥙</span>
+        <span class="price-item-name" data-key="price_food">وجبة في مطعم شعبي</span>
+        <span class="price-item-tag">50–80 ج</span>
+      </div>
+      <div class="price-item">
+        <span class="price-item-icon">🐪</span>
+        <span class="price-item-name" data-key="price_camel">ركوب جمل / حصان (الأهرامات)</span>
+        <span class="price-item-tag">100–200 ج</span>
+      </div>
+    </div>
+
+    <!-- Nearby -->
+    <div class="section-label" data-key="sec_nearby">أماكن موثّقة قريبة</div>
+    <div class="nearby-scroll">
+      <div class="nearby-card">
+        <div class="nearby-thumb">🕌</div>
+        <div class="nearby-name" data-key="place1">مسجد الأزهر</div>
+        <div class="nearby-meta">
+          <span class="nearby-stars">★ 4.9</span>
+          <span class="verified-badge">✓ <span data-key="verified">موثق</span></span>
+        </div>
+      </div>
+      <div class="nearby-card">
+        <div class="nearby-thumb">🍽️</div>
+        <div class="nearby-name" data-key="place2">مطعم الأمير</div>
+        <div class="nearby-meta">
+          <span class="nearby-stars">★ 4.7</span>
+          <span class="verified-badge">✓ <span data-key="verified2">موثق</span></span>
+        </div>
+      </div>
+      <div class="nearby-card">
+        <div class="nearby-thumb">🏪</div>
+        <div class="nearby-name" data-key="place3">خان الخليلي</div>
+        <div class="nearby-meta">
+          <span class="nearby-stars">★ 4.8</span>
+          <span class="verified-badge">✓ <span data-key="verified3">موثق</span></span>
+        </div>
+      </div>
+      <div class="nearby-card">
+        <div class="nearby-thumb">🏛️</div>
+        <div class="nearby-name" data-key="place4">المتحف المصري</div>
+        <div class="nearby-meta">
+          <span class="nearby-stars">★ 4.9</span>
+          <span class="verified-badge">✓ <span data-key="verified4">موثق</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upgrade banner (Free users) -->
+    <div class="section-label"> </div>
+    <div class="upgrade-banner" onclick="showPro()">
+      <div class="ub-icon">⚡</div>
+      <div class="ub-text">
+        <div class="ub-title" data-key="upgrade_title">ترقّ إلى TourMate Pro</div>
+        <div class="ub-sub" data-key="upgrade_sub">تنبيهات لحظية + AR + تقارير النصب + دعم 24/7</div>
+      </div>
+      <div class="ub-arrow">›</div>
+    </div>
+    <div style="height:16px"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       MAP SCREEN
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="screen-map">
+    <div class="map-top">
+      <div class="map-title">
+        <span data-key="map_title">خريطة الأمان</span>
+        <span class="pill pill-green" style="font-size:10px">● <span data-key="live">مباشر</span></span>
+      </div>
+      <div class="map-search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <span data-key="search_placeholder">ابحث عن مكان...</span>
+      </div>
+    </div>
+
+    <div class="map-viewport">
+      <!-- Roads -->
+      <div class="road h" style="top:90px"></div>
+      <div class="road h" style="top:220px;height:12px"></div>
+      <div class="road h" style="top:330px;height:22px"></div>
+      <div class="road v" style="left:85px"></div>
+      <div class="road v" style="left:210px;width:10px"></div>
+
+      <!-- Zones -->
+      <div class="zone-safe" style="width:140px;height:120px;top:55px;left:25px"></div>
+      <div class="zone-warn" style="width:110px;height:100px;top:210px;left:155px"></div>
+
+      <!-- Pins -->
+      <div class="mpin blue" style="top:110px;left:90px" title="You">📍</div>
+      <div class="mpin green" style="top:68px;left:55px">🕌</div>
+      <div class="mpin green" style="top:125px;left:140px">🍽️</div>
+      <div class="mpin green" style="top:175px;left:68px">🏪</div>
+      <div class="mpin amber" style="top:255px;left:195px">⚠️</div>
+      <div class="mpin green" style="top:300px;left:110px">🏛️</div>
+
+      <!-- Legend -->
+      <div class="map-legend">
+        <div class="legend-item"><div class="ldot" style="background:var(--green)"></div><span data-key="leg_safe">منطقة آمنة</span></div>
+        <div class="legend-item"><div class="ldot" style="background:var(--amber)"></div><span data-key="leg_warn">تنبيه / احتياط</span></div>
+        <div class="legend-item"><div class="ldot" style="background:var(--blue)"></div><span data-key="leg_you">موقعك</span></div>
+      </div>
+    </div>
+
+    <div class="map-bottom">
+      <div class="map-filter-row">
+        <div class="mf-chip active" data-key="mf_all">الكل</div>
+        <div class="mf-chip" onclick="toggleChip(this)" data-key="mf_rest">مطاعم</div>
+        <div class="mf-chip" onclick="toggleChip(this)" data-key="mf_hotel">فنادق</div>
+        <div class="mf-chip" onclick="toggleChip(this)" data-key="mf_atm">ATM آمن</div>
+        <div class="mf-chip" onclick="toggleChip(this)" data-key="mf_police">شرطة السياحة</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCANNER SCREEN
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="screen-scan">
+    <div class="scan-top">
+      <div class="scan-title" data-key="scan_title">مسح الفواتير والأسعار</div>
+      <span class="pill pill-blue" data-key="ai_powered">AI مدعوم</span>
+    </div>
+    <div class="scan-area">
+      <div class="scanner-frame">
+        <div class="sf-corner tl"></div><div class="sf-corner tr"></div>
+        <div class="sf-corner bl"></div><div class="sf-corner br"></div>
+        <div class="sf-inner"></div>
+        <div class="sf-line"></div>
+      </div>
+      <div class="scan-hint" data-key="scan_hint">وجّه الكاميرا نحو الفاتورة<br>وسيحللها الذكاء الاصطناعي فوراً</div>
+
+      <!-- Result preview -->
+      <div class="scan-result">
+        <div class="sr-header">
+          <div class="sr-dot"></div>
+          <span class="sr-title" data-key="scan_result_title">نتيجة تحليل الفاتورة</span>
+          <span class="pill pill-amber" data-key="scan_warning">تحذير !</span>
+        </div>
+        <div class="sr-row">
+          <span class="sr-item" data-key="item1">كشري كبير</span>
+          <span class="sr-ok">25 ج ✓</span>
+        </div>
+        <div class="sr-row">
+          <span class="sr-item" data-key="item2">مشروب بارد</span>
+          <span class="sr-ok">15 ج ✓</span>
+        </div>
+        <div class="sr-row">
+          <span class="sr-item" data-key="item3">رسوم خدمة — غير قانونية</span>
+          <span class="sr-bad">50 ج ✗</span>
+        </div>
+        <div class="sr-summary" data-key="scan_fraud">تنبيه: تم اكتشاف رسوم غير قانونية بقيمة 50 ج. يحق لك الرفض.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SOS SCREEN
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="screen-sos">
+    <div class="sos-header">
+      <div class="sos-header-title" data-key="sos_title">طوارئ وأمان فوري</div>
+    </div>
+    <div class="sos-ring-wrap">
+      <div class="sos-ring">
+        <button class="sos-btn-inner" onclick="triggerSOS()">
+          <svg viewBox="0 0 24 24"><path d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <span class="sos-btn-text" data-key="sos_press">اضغط للطوارئ</span>
+        </button>
+      </div>
+    </div>
+    <div class="sos-location" data-key="sos_loc">📍 منطقة الحسين، القاهرة<br>سيتم إرسال إحداثياتك الدقيقة فوراً</div>
+    <div class="sos-contacts">
+      <div class="sos-contact">
+        <div class="sos-contact-icon">👮</div>
+        <div class="sos-contact-info">
+          <div class="sos-contact-name" data-key="police">شرطة السياحة</div>
+          <div class="sos-contact-sub" data-key="police_sub">متاح 24/7 — مجاني</div>
+        </div>
+        <button class="sos-call-btn" data-key="call">اتصال</button>
+      </div>
+      <div class="sos-contact">
+        <div class="sos-contact-icon">🏥</div>
+        <div class="sos-contact-info">
+          <div class="sos-contact-name" data-key="amb">الإسعاف</div>
+          <div class="sos-contact-sub" data-key="amb_sub">غرفة عمليات TourMate</div>
+        </div>
+        <button class="sos-call-btn" data-key="call2">اتصال</button>
+      </div>
+      <div class="sos-contact">
+        <div class="sos-contact-icon">🏨</div>
+        <div class="sos-contact-info">
+          <div class="sos-contact-name" data-key="hotel">فندقك</div>
+          <div class="sos-contact-sub" data-key="hotel_sub">Kempinski Nile — فلورة</div>
+        </div>
+        <button class="sos-call-btn" data-key="call3">اتصال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       PROFILE SCREEN
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="screen-profile">
+    <div class="profile-header">
+      <div class="avatar-wrap">
+        <div class="avatar">🧳</div>
+        <div class="avatar-edit">✏️</div>
+      </div>
+      <div class="profile-name" data-key="user_name">أليخاندرو م.</div>
+      <div class="profile-meta" data-key="user_meta">🇪🇸 إسبانيا · سائح · منذ 2024</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:14px">
+        <span class="pill pill-purple" data-key="free_plan">نسخة مجانية</span>
+        <span class="pill pill-green" data-key="verified_user">✓ موثق</span>
+      </div>
+      <div class="profile-stats">
+        <div class="pstat"><div class="pstat-val">12</div><div class="pstat-label" data-key="trips">رحلة</div></div>
+        <div class="pstat"><div class="pstat-val">38</div><div class="pstat-label" data-key="saved">محفوظ</div></div>
+        <div class="pstat"><div class="pstat-val">5</div><div class="pstat-label" data-key="reviews">تقييم</div></div>
+      </div>
+    </div>
+
+    <!-- Language selector -->
+    <div class="section-label" data-key="sec_lang">اللغة</div>
+    <div class="lang-row">
+      <div class="lang-chip active" id="lc-ar" onclick="setLangChip('ar')">🇪🇬 عربي</div>
+      <div class="lang-chip" id="lc-en" onclick="setLangChip('en')">🇺🇸 English</div>
+      <div class="lang-chip" id="lc-es" onclick="setLangChip('es')">🇪🇸 Español</div>
+    </div>
+
+    <!-- Plan -->
+    <div class="section-label" data-key="sec_plan">الخطة</div>
+    <div class="plan-card">
+      <div class="plan-free">
+        <div class="plan-header">
+          <span class="plan-name" data-key="free_name">مجاني Free</span>
+          <span class="pill pill-purple" data-key="current_plan">خطتك الحالية</span>
+        </div>
+        <div class="plan-price">$0 <span data-key="forever">/دائماً</span></div>
+        <div style="height:10px"></div>
+        <div class="plan-features">
+          <div class="pf-item"><div class="pf-check ok">✓</div><span data-key="f1">خريطة الأمان الأساسية</span></div>
+          <div class="pf-item"><div class="pf-check ok">✓</div><span data-key="f2">مسح 3 فواتير يومياً</span></div>
+          <div class="pf-item"><div class="pf-check ok">✓</div><span data-key="f3">زر SOS الطارئ</span></div>
+          <div class="pf-item"><div class="pf-check no">—</div><span style="color:var(--text3)" data-key="f4">تنبيهات جغرافية لحظية</span></div>
+          <div class="pf-item"><div class="pf-check no">—</div><span style="color:var(--text3)" data-key="f5">واقع معزز AR للإرشاد</span></div>
+          <div class="pf-item"><div class="pf-check no">—</div><span style="color:var(--text3)" data-key="f6">تقارير النصب والاحتيال</span></div>
+        </div>
+      </div>
+      <div class="plan-pro">
+        <div class="plan-header">
+          <span class="plan-name" style="color:var(--green)" data-key="pro_name">⚡ Pro</span>
+          <span class="pill pill-green" data-key="recommended">الأفضل</span>
+        </div>
+        <div class="plan-price" style="color:var(--green)">$4.99 <span data-key="per_month">/شهر</span></div>
+        <div style="height:10px"></div>
+        <div class="plan-features">
+          <div class="pf-item"><div class="pf-check ok">✓</div><span data-key="p1">كل مميزات المجاني</span></div>
+          <div class="pf-item"><div class="pf-check ok">✓</div><span data-key="p2">تنبيهات Geofencing لحظية</span></div>
+          <div class="pf-item"><div class="pf-check ok">✓</div><span data-key="p3">واقع معزز AR كامل</span></div>
+          <div class="pf-item"><div class="pf-check ok">✓</div><span data-key="p4">مسح فواتير غير محدود</span></div>
+          <div class="pf-item"><div class="pf-check ok">✓</div><span data-key="p5">تقارير مناطق الاحتيال</span></div>
+          <div class="pf-item"><div class="pf-check ok">✓</div><span data-key="p6">دعم فوري 24/7</span></div>
+        </div>
+        <div style="margin-top:14px">
+          <button class="btn-primary" onclick="showPro()" data-key="upgrade_btn">ترقّ الآن</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="section-label" data-key="sec_settings">الإعدادات</div>
+    <div class="settings-list">
+      <div class="setting-item">
+        <div class="setting-icon">🔔</div>
+        <span class="setting-label" data-key="notif">الإشعارات</span>
+        <span class="setting-arrow">›</span>
+      </div>
+      <div class="setting-item">
+        <div class="setting-icon">🛡️</div>
+        <span class="setting-label" data-key="privacy">الخصوصية والأمان</span>
+        <span class="setting-arrow">›</span>
+      </div>
+      <div class="setting-item">
+        <div class="setting-icon">📞</div>
+        <span class="setting-label" data-key="contacts_em">جهات اتصال الطوارئ</span>
+        <span class="setting-arrow">›</span>
+      </div>
+      <div class="setting-item">
+        <div class="setting-icon">⭐</div>
+        <span class="setting-label" data-key="rate">قيّم التطبيق</span>
+        <span class="setting-arrow">›</span>
+      </div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       BOTTOM NAVIGATION
+  ══════════════════════════════════════════ -->
+  <div class="bnav" id="bnav">
+    <div class="bnav-item active" id="bnav-home" onclick="goScreen('home')">
+      <div class="bnav-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+      </div>
+      <span class="bnav-label" data-key="nav_home">الرئيسية</span>
+    </div>
+    <div class="bnav-item" id="bnav-map" onclick="goScreen('map')">
+      <div class="bnav-icon">
+        <svg viewBox="0 0 24 24"><polygon points="1,6 1,22 8,18 16,22 23,18 23,2 16,6 8,2"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+      </div>
+      <span class="bnav-label" data-key="nav_map">الخريطة</span>
+    </div>
+    <div class="bnav-item" id="bnav-scan" onclick="goScreen('scan')">
+      <div class="bnav-icon">
+        <svg viewBox="0 0 24 24"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+      </div>
+      <span class="bnav-label" data-key="nav_scan">مسح</span>
+    </div>
+    <div class="bnav-item" id="bnav-sos" onclick="goScreen('sos')">
+      <div class="bnav-icon" style="position:relative">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <div class="bnav-dot"></div>
+      </div>
+      <span class="bnav-label" data-key="nav_sos">طوارئ</span>
+    </div>
+    <div class="bnav-item" id="bnav-profile" onclick="goScreen('profile')">
+      <div class="bnav-icon">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <span class="bnav-label" data-key="nav_profile">حسابي</span>
+    </div>
+  </div>
+
+</div><!-- /phone -->
+</div><!-- /app-wrap -->
+
+<script>
+// ── TRANSLATIONS ──
+const T = {
+  ar: {
+    splash_sub: "دليلك الذكي لسفر أكثر أماناً وثقة",
+    get_started: "ابدأ مجاناً",
+    have_account: "لديك حساب بالفعل؟ سجّل دخولك",
+    location: "منطقة الحسين، القاهرة",
+    safe_label: "آمن ✓",
+    qa_map: "خريطة الأمان", qa_scan: "مسح الفاتورة", qa_translate: "المترجم", qa_help: "طلب مساعدة",
+    sec_alerts: "تنبيهات المنطقة",
+    alert_title: "تنبيه أسعار — منطقة الحسين",
+    alert_body: "سعر ركوب الحنطور الرسمي 100–150 جنيه فقط. لا تدفع أكثر من ذلك.",
+    sec_prices: "أسعار مرجعية اليوم",
+    price_taxi: "تاكسي: المطار ← وسط البلد",
+    price_food: "وجبة في مطعم شعبي",
+    price_camel: "ركوب جمل / حصان (الأهرامات)",
+    sec_nearby: "أماكن موثّقة قريبة",
+    place1:"مسجد الأزهر", place2:"مطعم الأمير", place3:"خان الخليلي", place4:"المتحف المصري",
+    verified:"موثق", verified2:"موثق", verified3:"موثق", verified4:"موثق",
+    upgrade_title: "ترقّ إلى TourMate Pro",
+    upgrade_sub: "تنبيهات لحظية + AR + تقارير النصب + دعم 24/7",
+    map_title: "خريطة الأمان", live: "مباشر",
+    search_placeholder: "ابحث عن مكان...",
+    leg_safe:"منطقة آمنة", leg_warn:"تنبيه / احتياط", leg_you:"موقعك",
+    mf_all:"الكل", mf_rest:"مطاعم", mf_hotel:"فنادق", mf_atm:"ATM آمن", mf_police:"شرطة السياحة",
+    scan_title: "مسح الفواتير والأسعار", ai_powered: "AI مدعوم",
+    scan_hint: "وجّه الكاميرا نحو الفاتورة\nوسيحللها الذكاء الاصطناعي فوراً",
+    scan_result_title: "نتيجة تحليل الفاتورة", scan_warning: "تحذير !",
+    item1:"كشري كبير", item2:"مشروب بارد", item3:"رسوم خدمة — غير قانونية",
+    scan_fraud: "تنبيه: تم اكتشاف رسوم غير قانونية بقيمة 50 ج. يحق لك الرفض.",
+    sos_title: "طوارئ وأمان فوري",
+    sos_press: "اضغط للطوارئ",
+    sos_loc: "📍 منطقة الحسين، القاهرة\nسيتم إرسال إحداثياتك الدقيقة فوراً",
+    police:"شرطة السياحة", police_sub:"متاح 24/7 — مجاني",
+    amb:"الإسعاف", amb_sub:"غرفة عمليات TourMate",
+    hotel:"فندقك", hotel_sub:"Kempinski Nile — فلورة",
+    call:"اتصال", call2:"اتصال", call3:"اتصال",
+    user_name:"أليخاندرو م.", user_meta:"🇪🇸 إسبانيا · سائح · منذ 2024",
+    free_plan:"نسخة مجانية", verified_user:"✓ موثق",
+    trips:"رحلة", saved:"محفوظ", reviews:"تقييم",
+    sec_lang:"اللغة",
+    sec_plan:"الخطة",
+    free_name:"مجاني Free", current_plan:"خطتك الحالية",
+    forever:"/دائماً",
+    f1:"خريطة الأمان الأساسية", f2:"مسح 3 فواتير يومياً", f3:"زر SOS الطارئ",
+    f4:"تنبيهات جغرافية لحظية", f5:"واقع معزز AR للإرشاد", f6:"تقارير النصب والاحتيال",
+    pro_name:"⚡ Pro", recommended:"الأفضل", per_month:"/شهر",
+    p1:"كل مميزات المجاني", p2:"تنبيهات Geofencing لحظية", p3:"واقع معزز AR كامل",
+    p4:"مسح فواتير غير محدود", p5:"تقارير مناطق الاحتيال", p6:"دعم فوري 24/7",
+    upgrade_btn:"ترقّ الآن",
+    sec_settings:"الإعدادات",
+    notif:"الإشعارات", privacy:"الخصوصية والأمان", contacts_em:"جهات اتصال الطوارئ", rate:"قيّم التطبيق",
+    nav_home:"الرئيسية", nav_map:"الخريطة", nav_scan:"مسح", nav_sos:"طوارئ", nav_profile:"حسابي"
+  },
+  en: {
+    splash_sub: "Your smart guide for safer, smarter travel",
+    get_started: "Start for Free",
+    have_account: "Already have an account? Sign in",
+    location: "Al-Hussein, Cairo",
+    safe_label: "Safe ✓",
+    qa_map: "Safety Map", qa_scan: "Scan Bill", qa_translate: "Translate", qa_help: "Get Help",
+    sec_alerts: "Area Alerts",
+    alert_title: "Price Alert — Al-Hussein",
+    alert_body: "Official carriage ride price is 100–150 EGP only. Don't pay more.",
+    sec_prices: "Today's Price Guide",
+    price_taxi: "Taxi: Airport → Downtown",
+    price_food: "Meal at local restaurant",
+    price_camel: "Camel / horse ride (Pyramids)",
+    sec_nearby: "Verified Nearby Places",
+    place1:"Al-Azhar Mosque", place2:"El-Amir Restaurant", place3:"Khan el-Khalili", place4:"Egyptian Museum",
+    verified:"Verified", verified2:"Verified", verified3:"Verified", verified4:"Verified",
+    upgrade_title: "Upgrade to TourMate Pro",
+    upgrade_sub: "Live alerts + AR + Scam reports + 24/7 support",
+    map_title: "Safety Map", live: "Live",
+    search_placeholder: "Search a place...",
+    leg_safe:"Safe zone", leg_warn:"Caution area", leg_you:"Your location",
+    mf_all:"All", mf_rest:"Restaurants", mf_hotel:"Hotels", mf_atm:"Safe ATM", mf_police:"Tourist Police",
+    scan_title: "Bill & Price Scanner", ai_powered: "AI Powered",
+    scan_hint: "Point camera at the receipt\nAI will analyze it instantly",
+    scan_result_title: "Bill Analysis Result", scan_warning: "Warning!",
+    item1:"Large Koshary", item2:"Cold drink", item3:"Service fee — Illegal",
+    scan_fraud: "Alert: Illegal charge of 50 EGP detected. You have the right to refuse.",
+    sos_title: "Emergency & Instant Safety",
+    sos_press: "Press for Emergency",
+    sos_loc: "📍 Al-Hussein, Cairo\nYour exact coordinates will be sent immediately",
+    police:"Tourist Police", police_sub:"Available 24/7 — Free",
+    amb:"Ambulance", amb_sub:"TourMate Operations Center",
+    hotel:"Your Hotel", hotel_sub:"Kempinski Nile — Flora",
+    call:"Call", call2:"Call", call3:"Call",
+    user_name:"Alejandro M.", user_meta:"🇪🇸 Spain · Tourist · Since 2024",
+    free_plan:"Free Plan", verified_user:"✓ Verified",
+    trips:"Trips", saved:"Saved", reviews:"Reviews",
+    sec_lang:"Language",
+    sec_plan:"Your Plan",
+    free_name:"Free", current_plan:"Current Plan",
+    forever:"/forever",
+    f1:"Basic safety map", f2:"Scan 3 bills/day", f3:"SOS emergency button",
+    f4:"Real-time geo alerts", f5:"Full AR navigation", f6:"Scam area reports",
+    pro_name:"⚡ Pro", recommended:"Best", per_month:"/month",
+    p1:"Everything in Free", p2:"Real-time Geofencing alerts", p3:"Full AR overlay",
+    p4:"Unlimited bill scanning", p5:"Scam zone reports", p6:"24/7 instant support",
+    upgrade_btn:"Upgrade Now",
+    sec_settings:"Settings",
+    notif:"Notifications", privacy:"Privacy & Security", contacts_em:"Emergency Contacts", rate:"Rate the App",
+    nav_home:"Home", nav_map:"Map", nav_scan:"Scan", nav_sos:"SOS", nav_profile:"Profile"
+  },
+  es: {
+    splash_sub: "Tu guía inteligente para viajar más seguro",
+    get_started: "Empieza gratis",
+    have_account: "¿Ya tienes cuenta? Inicia sesión",
+    location: "Al-Hussein, El Cairo",
+    safe_label: "Seguro ✓",
+    qa_map: "Mapa Seguro", qa_scan: "Escanear", qa_translate: "Traducir", qa_help: "Ayuda",
+    sec_alerts: "Alertas de la Zona",
+    alert_title: "Alerta de precios — Al-Hussein",
+    alert_body: "El precio oficial del carruaje es 100–150 EGP. No pagues más.",
+    sec_prices: "Precios de Referencia",
+    price_taxi: "Taxi: Aeropuerto → Centro",
+    price_food: "Comida en restaurante local",
+    price_camel: "Paseo en camello (Pirámides)",
+    sec_nearby: "Lugares Verificados Cercanos",
+    place1:"Mezquita Al-Azhar", place2:"Restaurante El-Amir", place3:"Khan el-Khalili", place4:"Museo Egipcio",
+    verified:"Verificado", verified2:"Verificado", verified3:"Verificado", verified4:"Verificado",
+    upgrade_title: "Actualiza a TourMate Pro",
+    upgrade_sub: "Alertas en vivo + AR + Reportes de estafas + Soporte 24/7",
+    map_title: "Mapa de Seguridad", live: "En vivo",
+    search_placeholder: "Buscar un lugar...",
+    leg_safe:"Zona segura", leg_warn:"Precaución", leg_you:"Tu ubicación",
+    mf_all:"Todo", mf_rest:"Restaurantes", mf_hotel:"Hoteles", mf_atm:"ATM Seguro", mf_police:"Policía Turística",
+    scan_title: "Escáner de Facturas", ai_powered: "Con IA",
+    scan_hint: "Apunta la cámara al recibo\nLa IA lo analizará al instante",
+    scan_result_title: "Resultado del Análisis", scan_warning: "¡Advertencia!",
+    item1:"Koshari grande", item2:"Bebida fría", item3:"Cargo de servicio — Ilegal",
+    scan_fraud: "Alerta: Cargo ilegal de 50 EGP detectado. Tienes derecho a rechazarlo.",
+    sos_title: "Emergencia y Seguridad Inmediata",
+    sos_press: "Presiona para emergencia",
+    sos_loc: "📍 Al-Hussein, El Cairo\nTus coordenadas exactas se enviarán de inmediato",
+    police:"Policía Turística", police_sub:"Disponible 24/7 — Gratis",
+    amb:"Ambulancia", amb_sub:"Centro de Operaciones TourMate",
+    hotel:"Tu Hotel", hotel_sub:"Kempinski Nile — Flora",
+    call:"Llamar", call2:"Llamar", call3:"Llamar",
+    user_name:"Alejandro M.", user_meta:"🇪🇸 España · Turista · Desde 2024",
+    free_plan:"Plan Gratuito", verified_user:"✓ Verificado",
+    trips:"Viajes", saved:"Guardados", reviews:"Reseñas",
+    sec_lang:"Idioma",
+    sec_plan:"Tu Plan",
+    free_name:"Gratis", current_plan:"Plan Actual",
+    forever:"/siempre",
+    f1:"Mapa de seguridad básico", f2:"Escanear 3 facturas/día", f3:"Botón SOS de emergencia",
+    f4:"Alertas geográficas en tiempo real", f5:"Navegación AR completa", f6:"Reportes de zonas de estafa",
+    pro_name:"⚡ Pro", recommended:"Mejor", per_month:"/mes",
+    p1:"Todo en Gratis", p2:"Alertas Geofencing en tiempo real", p3:"AR overlay completo",
+    p4:"Escaneo ilimitado", p5:"Reportes de zonas de estafa", p6:"Soporte inmediato 24/7",
+    upgrade_btn:"Actualizar Ahora",
+    sec_settings:"Configuración",
+    notif:"Notificaciones", privacy:"Privacidad y Seguridad", contacts_em:"Contactos de Emergencia", rate:"Calificar la App",
+    nav_home:"Inicio", nav_map:"Mapa", nav_scan:"Escanear", nav_sos:"SOS", nav_profile:"Perfil"
+  }
+};
+
+let currentLang = 'ar';
+
+function applyLang(lang) {
+  currentLang = lang;
+  const d = document.documentElement;
+  d.setAttribute('data-lang', lang);
+  d.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+  document.querySelectorAll('[data-key]').forEach(el => {
+    const key = el.getAttribute('data-key');
+    if (T[lang] && T[lang][key]) {
+      el.innerHTML = T[lang][key].replace(/\n/g, '<br>');
+    }
+  });
+  // Update active lang chips
+  ['ar','en','es'].forEach(l => {
+    const btn = document.querySelector(`.lang-btn:nth-child(${l==='ar'?1:l==='en'?2:3})`);
+    if(btn) btn.classList.toggle('active', l===lang);
+    const chip = document.getElementById('lc-'+l);
+    if(chip) chip.classList.toggle('active', l===lang);
+  });
+}
+
+function setLang(lang) { applyLang(lang); }
+function setLangChip(lang) { applyLang(lang); }
+
+// ── NAVIGATION ──
+const screens = ['splash','home','map','scan','sos','profile'];
+const bnavScreens = ['home','map','scan','sos','profile'];
+
+function goScreen(name) {
+  screens.forEach(s => {
+    const el = document.getElementById('screen-'+s);
+    if(el) el.classList.remove('active');
+  });
+  const target = document.getElementById('screen-'+name);
+  if(target) target.classList.add('active');
+
+  // Update bottom nav
+  const bnav = document.getElementById('bnav');
+  if(name === 'splash') {
+    bnav.style.display = 'none';
+  } else {
+    bnav.style.display = '';
+    bnavScreens.forEach(s => {
+      const item = document.getElementById('bnav-'+s);
+      if(item) item.classList.toggle('active', s===name);
+    });
+  }
+}
+
+// Init: hide bnav on splash
+document.getElementById('bnav').style.display = 'none';
+
+// ── MAP CHIP TOGGLE ──
+function toggleChip(el) {
+  document.querySelectorAll('.mf-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── SOS TRIGGER ──
+function triggerSOS() {
+  const btn = document.querySelector('.sos-btn-inner');
+  btn.style.background = 'radial-gradient(circle at 35% 35%, #ff9999, #cc0000)';
+  btn.style.transform = 'scale(0.95)';
+  setTimeout(() => {
+    btn.style.transform = '';
+    btn.style.background = '';
+  }, 300);
+  alert(currentLang === 'ar' ? '🆘 جاري إرسال موقعك...\nتم الإبلاغ عن موقعك لشرطة السياحة.' :
+        currentLang === 'es' ? '🆘 Enviando tu ubicación...\nPolicía turística notificada.' :
+        '🆘 Sending your location...\nTourist Police has been notified.');
+}
+
+// ── PRO MODAL ──
+function showPro() {
+  goScreen('profile');
+  setTimeout(() => {
+    const planCard = document.querySelector('.plan-card');
+    if(planCard) planCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 300);
+}
+
+// ── ANIMATE CARDS ON LOAD ──
+document.querySelectorAll('.qa-item, .nearby-card, .price-item').forEach((el, i) => {
+  el.style.opacity = '0';
+  el.style.transform = 'translateY(10px)';
+  el.style.transition = `opacity .3s ${i*0.05}s, transform .3s ${i*0.05}s`;
+});
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting) {
+      e.target.style.opacity = '1';
+      e.target.style.transform = 'translateY(0)';
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.qa-item, .nearby-card, .price-item').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
